@@ -1,74 +1,84 @@
-const CACHE_NAME = 'hate-fatak-v1';
+const CACHE_NAME = 'hate-fatak-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/favicon.svg',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png'
 ];
 
+const NETWORK_FIRST_HOSTS = [
+  '.supabase.co',
+  'overpass-api.de',
+  '.tile.openstreetmap.org',
+  'mt0.google.com',
+  'mt1.google.com',
+  'mt2.google.com',
+  'mt3.google.com',
+  'apis.mappls.com',
+  'irctc1.p.rapidapi.com'
+];
+
+function isNetworkFirst(hostname) {
+  return NETWORK_FIRST_HOSTS.some((pattern) =>
+    pattern.startsWith('.')
+      ? hostname.endsWith(pattern)
+      : hostname === pattern
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('Initial cache failed:', err);
-      });
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET') return;
 
-  // Network-first strategy for dynamic APIs (Supabase, Overpass, Tile providers, RapidAPI)
-  if (
-    url.origin.includes('supabase.co') ||
-    url.origin.includes('overpass') ||
-    url.origin.includes('tile') ||
-    url.origin.includes('cartocdn') ||
-    url.origin.includes('rapidapi') ||
-    url.origin.includes('google') ||
-    url.origin.includes('mappls')
-  ) {
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch {
+    return;
+  }
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  if (isNetworkFirst(url.hostname)) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
     );
     return;
   }
 
-  // Stale-while-revalidate for local assets
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && event.request.method === 'GET') {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
-  );
+  // Same-origin assets: stale-while-revalidate for fast startup
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const networkFetch = fetch(event.request)
+          .then((res) => {
+            if (res && res.ok) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    );
+  }
 });

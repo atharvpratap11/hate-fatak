@@ -1,15 +1,21 @@
 {
   "name": "Hate Fatak - Live Railway Crossing Status",
   "short_name": "Hate Fatak",
-  "description": "Live railway crossing status, crowd verification, and predictive gate schedules across India",
+  "description": "Live railway crossing status, crowd verification, and timetable gate schedules across India",
   "start_url": "/",
   "id": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#020617",
-  "theme_color": "#020617",
+  "background_color": "#0e1012",
+  "theme_color": "#15181c",
   "categories": ["transportation", "navigation", "utilities"],
   "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
