@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hate-fatak-v4';
+const CACHE_NAME = 'hate-fatak-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -8,26 +8,6 @@ const STATIC_ASSETS = [
   '/icon-512.png',
   '/apple-touch-icon.png'
 ];
-
-const NETWORK_FIRST_HOSTS = [
-  '.supabase.co',
-  'overpass-api.de',
-  '.tile.openstreetmap.org',
-  'mt0.google.com',
-  'mt1.google.com',
-  'mt2.google.com',
-  'mt3.google.com',
-  'apis.mappls.com',
-  'irctc1.p.rapidapi.com'
-];
-
-function isNetworkFirst(hostname) {
-  return NETWORK_FIRST_HOSTS.some((pattern) =>
-    pattern.startsWith('.')
-      ? hostname.endsWith(pattern)
-      : hostname === pattern
-  );
-}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -55,12 +35,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-
-  if (isNetworkFirst(url.hostname)) {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
-    );
+  // Never intercept cross-origin requests (map tiles, Supabase, Overpass, RapidAPI).
+  // Letting the browser handle tiles directly avoids SW CSP connect-src blocks and speeds up panning.
+  if (url.origin !== self.location.origin) {
     return;
   }
 
@@ -81,20 +58,18 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Same-origin static assets: stale-while-revalidate for fast startup
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(event.request).then((cached) => {
-        const networkFetch = fetch(event.request)
-          .then((res) => {
-            if (res && res.ok) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
-    );
-  }
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const networkFetch = fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
+  );
 });
