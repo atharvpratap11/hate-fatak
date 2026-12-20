@@ -107,6 +107,7 @@ export function initMap({ onMapClick, onMoveEnd }) {
   railLinesGroup = window.L.layerGroup().addTo(mapInstance);
   applyMapProvider();
   setupPanMotionBlur(mapInstance);
+  setTimeout(() => mapInstance?.invalidateSize(), 120);
 
   if (onMapClick) mapInstance.on('click', (e) => onMapClick(e.latlng.lat, e.latlng.lng));
   if (onMoveEnd) mapInstance.on('moveend', onMoveEnd);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hate-fatak-v3';
+const CACHE_NAME = 'hate-fatak-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -64,7 +64,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin assets: stale-while-revalidate for fast startup
+  // Always fetch HTML network-first so deployments never get stuck on stale JS/CSS
+  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Same-origin static assets: stale-while-revalidate for fast startup
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
