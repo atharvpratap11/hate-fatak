@@ -829,6 +829,32 @@
   padding-bottom: 0;
 }
 
+/* Remove blue tap highlight & sharp focus box on pointer clicks */
+button, a, label, input, [role="button"], [role="listitem"] {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+input:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Bigger, easier-to-grab pull-down handle on mobile sheet */
+.sheet-handle {
+  padding: 14px 0 12px;
+  touch-action: none;
+}
+.sheet-handle-bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+}
+.sheet-body {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

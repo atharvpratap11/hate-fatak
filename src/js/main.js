@@ -790,35 +790,58 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Swipe-down gesture for mobile sheet
+// Swipe-down gesture for mobile sheet (works from handle OR top of sheet when scrolled to top)
 (function setupSheetSwipe() {
   const handle = document.getElementById('mobile-sheet-drag-handle');
-  if (!mobileSheet || !handle) return;
+  const body = document.getElementById('mobile-sheet-content');
+  if (!mobileSheet) return;
   let startY = 0;
   let deltaY = 0;
   let dragging = false;
+  let fromHandle = false;
 
-  handle.addEventListener('touchstart', (e) => {
+  const onStart = (e) => {
     if (e.touches.length !== 1) return;
+    fromHandle = handle ? handle.contains(e.target) : false;
+    const scrollTop = body ? body.scrollTop : 0;
+    if (!fromHandle && scrollTop > 2) return;
     startY = e.touches[0].clientY;
     deltaY = 0;
     dragging = true;
     mobileSheet.style.transition = 'none';
-  }, { passive: true });
+  };
 
-  handle.addEventListener('touchmove', (e) => {
-    if (!dragging) return;
-    deltaY = Math.max(0, e.touches[0].clientY - startY);
-    mobileSheet.style.transform = `translateY(${deltaY}px)`;
-  }, { passive: true });
+  const onMove = (e) => {
+    if (!dragging || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 0) {
+      deltaY = 0;
+      mobileSheet.style.transform = '';
+      return;
+    }
+    const scrollTop = body ? body.scrollTop : 0;
+    if (!fromHandle && scrollTop > 2) {
+      dragging = false;
+      mobileSheet.style.transform = '';
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    deltaY = dy;
+    mobileSheet.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+  };
 
-  handle.addEventListener('touchend', () => {
+  const onEnd = () => {
     if (!dragging) return;
     dragging = false;
     mobileSheet.style.transition = '';
-    if (deltaY > 90) closeMobileSheet();
+    if (deltaY > 80) closeMobileSheet();
     else mobileSheet.style.transform = '';
-  }, { passive: true });
+  };
+
+  mobileSheet.addEventListener('touchstart', onStart, { passive: true });
+  mobileSheet.addEventListener('touchmove', onMove, { passive: false });
+  mobileSheet.addEventListener('touchend', onEnd, { passive: true });
+  mobileSheet.addEventListener('touchcancel', onEnd, { passive: true });
 })();
 
 // PWA Install & Service Worker
@@ -841,7 +864,12 @@ async function handleInstall() {
   } else if (window.matchMedia('(display-mode: standalone)').matches) {
     showToast('Hate Fatak is already installed.');
   } else {
-    showToast('Use your browser menu → "Install app" to add Hate Fatak.');
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    showToast(
+      isIOS
+        ? 'On iPhone: tap Share → "Add to Home Screen" to install.'
+        : 'Open browser menu (⋮) → "Install app" or "Add to Home screen".'
+    );
   }
 }
 

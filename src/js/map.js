@@ -133,8 +133,7 @@ export function applyMapProvider() {
 
   const commonOpts = {
     keepBuffer: 4,
-    updateWhenZooming: false,
-    crossOrigin: true
+    updateWhenZooming: false
   };
 
   if (mapProvider === 'gmaps') {
