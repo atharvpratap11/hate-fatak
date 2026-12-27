@@ -64,6 +64,8 @@ create policy "Allow validated insert on level_crossings"
     with check (
         char_length(trim(name)) between 2 and 120
         and status in ('open', 'closed', 'closing_soon', 'unknown')
+        and st_y(location::geometry) between -90 and 90
+        and st_x(location::geometry) between -180 and 180
     );
 
 -- Only allow status/name updates via the validated RPC (blocks arbitrary row wiping)
@@ -249,6 +251,35 @@ create policy "Allow validated insert on crossing_votes"
         and reliability between 0.0 and 1.0
     );
 
-grant select, insert on public.crossing_votes to anon, authenticated;
+-- Protect contributor GPS privacy: expose only non-location voting fields publicly
+grant select (id, crossing_id, vote, device_id, time_bucket, reliability, created_at)
+    on public.crossing_votes to anon, authenticated;
+grant insert on public.crossing_votes to anon, authenticated;
 grant usage, select on sequence public.crossing_votes_id_seq to anon, authenticated;
 grant all on public.crossing_votes to service_role;
+
+-- Optional privacy-preserving aggregate RPC (does not expose device IDs or coordinates)
+create or replace function public.get_vote_summary(
+    p_crossing_id bigint,
+    p_time_bucket text
+)
+returns table (
+    open_count bigint,
+    closed_count bigint,
+    total_count bigint
+)
+language sql
+security definer
+stable
+set search_path = public, pg_temp
+as $$
+    select
+        count(*) filter (where vote = 'open') as open_count,
+        count(*) filter (where vote = 'closed') as closed_count,
+        count(*) as total_count
+    from public.crossing_votes
+    where crossing_id = p_crossing_id
+      and time_bucket = p_time_bucket;
+$$;
+
+grant execute on function public.get_vote_summary(bigint, text) to anon, authenticated, service_role;
