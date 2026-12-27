@@ -1,5 +1,8 @@
 # Hate Fatak
 
+[![CI](https://github.com/atharvpratap11/hate-fatak/actions/workflows/ci.yml/badge.svg)](https://github.com/atharvpratap11/hate-fatak/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Live railway level crossing (fatak) status, crowd-verified reports, and upcoming train gate-closure predictions across India.**
 
 Hate Fatak is a lightweight, installable Progressive Web App (PWA) built for everyday Indian commuters who are tired of getting stuck at closed railway crossings without warning. It combines interactive railway-aware maps, corridor timetable estimates, and geofenced crowd verification so you can check whether a gate is open, closing soon, or closed before you leave.
@@ -106,6 +109,7 @@ If using Supabase, run [`supabase_fix.sql`](supabase_fix.sql) in **Supabase Dash
 
 ```bash
 npm run dev       # Start local Vite dev server
+npm test          # Run unit tests (Node built-in test runner)
 npm run build     # Build production bundle to dist/
 npm run preview   # Preview production build locally
 ```

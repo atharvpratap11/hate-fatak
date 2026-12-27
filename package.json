@@ -1,11 +1,13 @@
 {
   "name": "hate-fatak",
   "version": "1.0.0",
+  "type": "module",
   "description": "Hate Fatak - Live Railway Crossing Status, Consensus Verification & Predictions in India",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test",
     "serve": "npx serve ."
   },
   "devDependencies": {

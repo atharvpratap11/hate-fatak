@@ -1,0 +1,34 @@
+name: Prediction Accuracy / Timetable Data
+description: Report an inaccurate gate prediction or contribute station/corridor schedule data
+labels: ["enhancement", "help wanted"]
+body:
+  - type: input
+    id: crossing
+    attributes:
+      label: Crossing name & coordinates (or nearest station)
+      placeholder: e.g. Sadipur Crossing (Gate #47), FTP — 25.9185, 80.8032
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: Date & time observed (IST)
+      placeholder: e.g. 2026-12-27 18:15 IST
+  - type: dropdown
+    id: observed
+    attributes:
+      label: Actual gate status
+      options:
+        - Closed (train passed)
+        - Open (no train)
+        - Closing soon
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Train number / timetable details
+      description: Share the train number, direction, actual delay, or link to verified schedule data.
+      placeholder: e.g. 12417 Prayagraj Express passed at 18:17 (+4m late)
+    validations:
+      required: true
